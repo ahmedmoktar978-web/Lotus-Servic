@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123d70"><title>LOTUS SERVICE</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f8;color:#172536;font:16px Tahoma,Arial}
+header{background:#123d70;color:white;text-align:center;padding:22px}header h1{margin:0}
+main{max-width:700px;margin:18px auto;padding:0 12px}.card{background:white;border:1px solid #dce3eb;border-radius:13px;padding:16px;margin:13px 0}
+h2{font-size:19px;color:#123d70;margin:0 0 12px}label{display:block;margin:10px 0;font-size:14px}
+input,select,textarea,button{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;margin-top:5px}
+button{background:#123d70;color:white;border:0;font-weight:bold;cursor:pointer;margin-top:12px}
+button.alt{background:#e8eef6;color:#123d70}.row{display:flex;gap:8px}.row>*{flex:1}
+.notice{background:#edf4fc;padding:11px;border-radius:8px;margin:10px 0}.error{background:#fff0ef;color:#922}
+.hidden{display:none!important}.item{border:1px solid #dce3eb;border-radius:9px;padding:12px;margin:10px 0}
+.muted{color:#687789;font-size:13px}.pill{background:#e8eef6;border-radius:20px;padding:3px 9px;font-size:12px}
+</style></head>
+<body>
+<header><h1>LOTUS SERVICE</h1><div>خدمات اللوتس — طلباتك في مكان واحد</div></header>
+<main>
+<div id="msg" class="notice">جاري الاتصال…</div>
+<section id="auth" class="card hidden">
+<h2>حساب العميل</h2><div class="row"><button id="loginTab">تسجيل الدخول</button><button id="signupTab" class="alt">حساب جديد</button></div>
+<form id="loginForm">
+<label>البريد الإلكتروني<input name="email" type="email" required dir="ltr"></label>
+<label>كلمة المرور<input name="password" type="password" required></label><button>دخول</button></form>
+<form id="signupForm" class="hidden">
+<label>الاسم بالكامل<input name="name" required></label>
+<label>رقم الموبايل<input name="phone" type="tel" required dir="ltr"></label>
+<label>البريد الإلكتروني<input name="email" type="email" required dir="ltr"></label>
+<label>كلمة المرور (6 أحرف على الأقل)<input name="password" type="password" minlength="6" required></label>
+<button>إنشاء الحساب</button><p class="muted">قد تحتاج لتأكيد بريدك الإلكتروني قبل الدخول.</p></form>
+</section>
+<section id="app" class="hidden">
+<div class="card"><div class="row"><div><b id="welcome"></b><div id="role" class="muted"></div></div><button id="logout" class="alt">خروج</button></div></div>
+<section id="newRequest" class="card"><h2>إرسال طلب خدمة جديد</h2>
+<form id="requestForm">
+<label>نوع الخدمة<select name="service_type" required><option value="">اختر الخدمة</option><option>ليموزين وتوصيل سيارات</option><option>شقق مفروشة</option><option>شقق إيجار</option><option>شقق تمليك</option><option>عقارات تجارية</option><option>عقارات إدارية</option></select></label>
+<div class="row"><label>الاسم<input name="full_name" required></label><label>الموبايل<input name="phone" required type="tel" dir="ltr"></label></div>
+<label>المدينة أو المنطقة<input name="city"></label><label>تفاصيل الطلب<textarea name="details" required rows="4"></textarea></label>
+<button>إرسال الطلب</button></form></section>
+<section class="card"><h2 id="listTitle">طلباتي</h2><div id="requests"></div></section>
+</section></main>
+<script>
+const URL='https://uteanrpjmsuzeuftbbwc.supabase.co';
+const KEY='sb_publishable_vH_qS4GYqMAQ31x2WmWEyQ_ZdCqboL9';
+const ADMIN='ahmedmoktar978@gmail.com';
+const db=supabase.createClient(URL,KEY),$=id=>document.getElementById(id);
+let user=null,admin=false;
+const say=(t,bad=false)=>{$('msg').textContent=t;$('msg').className='notice'+(bad?' error':'')};
+const data=f=>Object.fromEntries(new FormData(f).entries());
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function authView(){ $('auth').classList.remove('hidden');$('app').classList.add('hidden');}
+function mode(login){$('loginForm').classList.toggle('hidden',!login);$('signupForm').classList.toggle('hidden',login);$('loginTab').classList.toggle('alt',!login);$('signupTab').classList.toggle('alt',login);}
+$('loginTab').onclick=()=>mode(true);$('signupTab').onclick=()=>mode(false);
+$('loginForm').onsubmit=async e=>{e.preventDefault();let d=data(e.currentTarget);say('جاري الدخول…');let {error}=await db.auth.signInWithPassword({email:d.email,password:d.password});if(error)say(error.message,true);else refresh();};
+$('signupForm').onsubmit=async e=>{e.preventDefault();let d=data(e.currentTarget);say('جاري إنشاء الحساب…');let {data:r,error}=await db.auth.signUp({email:d.email,password:d.password,options:{data:{full_name:d.name,phone:d.phone}}});if(error)say(error.message,true);else if(!r.session)say('تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.');else refresh();};
+$('logout').onclick=async()=>{await db.auth.signOut();user=null;authView();say('تم تسجيل الخروج.');};
+async function refresh(){
+ let {data:r,error}=await db.auth.getUser();if(error||!r.user){user=null;authView();return;}
+ user=r.user;admin=(user.email||'').toLowerCase()===ADMIN;
+ $('auth').classList.add('hidden');$('app').classList.remove('hidden');
+ $('welcome').textContent='أهلاً '+(user.user_metadata?.full_name||user.email);
+ $('role').textContent=admin?'لوحة المدير — جميع الطلبات':'حساب العميل';
+ $('listTitle').textContent=admin?'كل طلبات العملاء':'طلباتي';$('newRequest').classList.toggle('hidden',admin);
+ if(!admin){let {data:p}=await db.from('profiles').select('full_name,phone').eq('id',user.id).maybeSingle();$('requestForm').elements.full_name.value=p?.full_name||user.user_metadata?.full_name||'';$('requestForm').elements.phone.value=p?.phone||user.user_metadata?.phone||'';}
+ await load();$('msg').classList.add('hidden');
+}
+async function load(){
+ $('requests').textContent='جاري تحميل الطلبات…';let {data:r,error}=await db.from('service_requests').select('*').order('created_at',{ascending:false});
+ if(error){$('requests').textContent='تعذر تحميل الطلبات: '+error.message;return;}
+ if(!r.length){$('requests').textContent='لا توجد طلبات حتى الآن.';return;}
+ $('requests').innerHTML=r.map(x=>`<article class="item"><div><b>${esc(x.service_type)}</b> <span class="pill">${esc(x.status)}</span></div><p>الاسم: ${esc(x.full_name)} — الموبايل: ${esc(x.phone)}</p><p>المنطقة: ${esc(x.city||'غير محدد')}</p><p>${esc(x.details)}</p><p class="muted">${new Date(x.created_at).toLocaleString('ar-EG')}</p>${admin?`<label>الحالة<select data-id="${x.id}"><option ${x.status==='جديد'?'selected':''}>جديد</option><option ${x.status==='قيد المتابعة'?'selected':''}>قيد المتابعة</option><option ${x.status==='تم التواصل'?'selected':''}>تم التواصل</option><option ${x.status==='مكتمل'?'selected':''}>مكتمل</option><option ${x.status==='ملغي'?'selected':''}>ملغي</option></select></label>`:''}</article>`).join('');
+ if(admin)document.querySelectorAll('[data-id]').forEach(s=>s.onchange=async()=>{let {error}=await db.from('service_requests').update({status:s.value,updated_at:new Date().toISOString()}).eq('id',s.dataset.id);if(error)say('فشل تحديث الحالة: '+error.message,true);else say('تم تحديث حالة الطلب.');});
+}
+$('requestForm').onsubmit=async e=>{e.preventDefault();let d=data(e.currentTarget);say('جاري إرسال الطلب…');let {error}=await db.from('service_requests').insert({user_id:user.id,full_name:d.full_name.trim(),phone:d.phone.trim(),service_type:d.service_type,details:d.details.trim(),city:d.city.trim()});if(error){say('تعذر إرسال الطلب: '+error.message,true);return;}e.currentTarget.reset();say('تم إرسال طلبك بنجاح.');await load();};
+(async()=>{try{let {error}=await db.auth.getSession();if(error)throw error;await refresh();if(!user)say('سجّل الدخول أو أنشئ حساباً جديداً للمتابعة.');}catch(e){say('تعذر الاتصال: '+e.message,true);}})();
+db.auth.onAuthStateChange(()=>setTimeout(refresh,0));
+</script></body></html>

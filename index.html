@@ -75,10 +75,11 @@ $('signupForm').onsubmit=async e=>{e.preventDefault();let d=data(e.currentTarget
 $('logout').onclick=async()=>{await db.auth.signOut();user=null;authView();say('تم تسجيل الخروج.');};
 async function refresh(){
  let result;
- try{result=await Promise.race([db.auth.getUser(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة الاتصال. افحص الإنترنت وحاول مرة أخرى.')),15000))]);}
+ try{result=await Promise.race([db.auth.getSession(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة الاتصال. افحص الإنترنت وحاول مرة أخرى.')),15000))]);}
  catch(e){say('تعذر التحقق من جلسة الدخول: '+e.message,true);return;}
- let {data:r,error}=result;if(error){say('تعذر التحقق من الدخول: '+error.message,true);return;}if(!r.user){user=null;authView();return;}
- user=r.user;admin=(user.email||'').toLowerCase()===ADMIN;
+ let {data:r,error}=result;if(error){say('تعذر التحقق من الدخول: '+error.message,true);return;}
+ if(!r.session?.user){user=null;admin=false;authView();return;}
+ user=r.session.user;admin=(user.email||'').toLowerCase()===ADMIN;
  $('auth').classList.add('hidden');$('app').classList.remove('hidden');
  $('welcome').textContent='أهلاً '+(user.user_metadata?.full_name||user.email);
  $('role').textContent=admin?'لوحة المدير — جميع الطلبات':'حساب العميل';

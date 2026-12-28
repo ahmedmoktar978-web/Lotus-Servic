@@ -71,7 +71,7 @@ function authView(){ $('auth').classList.remove('hidden');$('app').classList.add
 function mode(login){$('loginForm').classList.toggle('hidden',!login);$('signupForm').classList.toggle('hidden',login);$('loginTab').classList.toggle('alt',!login);$('signupTab').classList.toggle('alt',login);}
 $('loginTab').onclick=()=>mode(true);$('signupTab').onclick=()=>mode(false);
 $('loginForm').onsubmit=async e=>{e.preventDefault();let d=data(e.currentTarget);say('جاري الدخول…');let {data:r,error}=await db.auth.signInWithPassword({email:d.email,password:d.password});if(error)say(error.message,true);else await refresh(r.session);};
-$('signupForm').onsubmit=async e=>{e.preventDefault();let d=data(e.currentTarget);say('جاري إنشاء الحساب…');let {data:r,error}=await db.auth.signUp({email:d.email,password:d.password,options:{data:{full_name:d.name,phone:d.phone}}});if(error)say(error.message,true);else if(!r.session)say('تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.');else await refresh(r.session);};
+$('signupForm').onsubmit=async e=>{e.preventDefault();let d=data(e.currentTarget);say('جاري إنشاء الحساب…');let {data:r,error}=await db.auth.signUp({email:d.email,password:d.password,options:{emailRedirectTo:'https://ahmedmoktar978-web.github.io/Lotus-Servic/',data:{full_name:d.name,phone:d.phone}}});if(error)say(error.message,true);else if(!r.session)say('تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.');else await refresh(r.session);};
 $('logout').onclick=async()=>{await db.auth.signOut();user=null;authView();say('تم تسجيل الخروج.');};
 async function refresh(sessionFromEvent){
  let session=sessionFromEvent;

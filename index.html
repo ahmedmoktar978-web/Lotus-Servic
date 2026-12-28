@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#123d70"><title>LOTUS SERVICE</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f1f4f8;color:#172536;font:16px Tahoma,Arial}
 header{background:#123d70;color:white;text-align:center;padding:22px}header h1{margin:0}
@@ -46,7 +47,12 @@ button.alt{background:#e8eef6;color:#123d70}.row{display:flex;gap:8px}.row>*{fle
 const URL='https://uteanrpjmsuzeuftbbwc.supabase.co';
 const KEY='sb_publishable_vH_qS4GYqMAQ31x2WmWEyQ_ZdCqboL9';
 const ADMIN='ahmedmoktar978@gmail.com';
-const db=supabase.createClient(URL,KEY),$=id=>document.getElementById(id);
+const $=id=>document.getElementById(id);
+if(!window.supabase?.createClient){
+ say('تعذر تحميل مكتبة الاتصال. تأكد من الإنترنت ثم أعد تحميل الصفحة.',true);
+ throw new Error('Supabase library unavailable');
+}
+const db=supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let user=null,admin=false;
 const say=(t,bad=false)=>{$('msg').textContent=t;$('msg').className='notice'+(bad?' error':'')};
 const data=f=>Object.fromEntries(new FormData(f).entries());
@@ -58,7 +64,10 @@ $('loginForm').onsubmit=async e=>{e.preventDefault();let d=data(e.currentTarget)
 $('signupForm').onsubmit=async e=>{e.preventDefault();let d=data(e.currentTarget);say('جاري إنشاء الحساب…');let {data:r,error}=await db.auth.signUp({email:d.email,password:d.password,options:{data:{full_name:d.name,phone:d.phone}}});if(error)say(error.message,true);else if(!r.session)say('تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.');else refresh();};
 $('logout').onclick=async()=>{await db.auth.signOut();user=null;authView();say('تم تسجيل الخروج.');};
 async function refresh(){
- let {data:r,error}=await db.auth.getUser();if(error||!r.user){user=null;authView();return;}
+ let result;
+ try{result=await Promise.race([db.auth.getUser(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة الاتصال. افحص الإنترنت وحاول مرة أخرى.')),15000))]);}
+ catch(e){say('تعذر التحقق من جلسة الدخول: '+e.message,true);return;}
+ let {data:r,error}=result;if(error){say('تعذر التحقق من الدخول: '+error.message,true);return;}if(!r.user){user=null;authView();return;}
  user=r.user;admin=(user.email||'').toLowerCase()===ADMIN;
  $('auth').classList.add('hidden');$('app').classList.remove('hidden');
  $('welcome').textContent='أهلاً '+(user.user_metadata?.full_name||user.email);
@@ -75,6 +84,6 @@ async function load(){
  if(admin)document.querySelectorAll('[data-id]').forEach(s=>s.onchange=async()=>{let {error}=await db.from('service_requests').update({status:s.value,updated_at:new Date().toISOString()}).eq('id',s.dataset.id);if(error)say('فشل تحديث الحالة: '+error.message,true);else say('تم تحديث حالة الطلب.');});
 }
 $('requestForm').onsubmit=async e=>{e.preventDefault();let d=data(e.currentTarget);say('جاري إرسال الطلب…');let {error}=await db.from('service_requests').insert({user_id:user.id,full_name:d.full_name.trim(),phone:d.phone.trim(),service_type:d.service_type,details:d.details.trim(),city:d.city.trim()});if(error){say('تعذر إرسال الطلب: '+error.message,true);return;}e.currentTarget.reset();say('تم إرسال طلبك بنجاح.');await load();};
-(async()=>{try{let {error}=await db.auth.getSession();if(error)throw error;await refresh();if(!user)say('سجّل الدخول أو أنشئ حساباً جديداً للمتابعة.');}catch(e){say('تعذر الاتصال: '+e.message,true);}})();
+(async()=>{try{let result=await Promise.race([db.auth.getSession(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('الاتصال استغرق وقتاً أطول من المتوقع. أعد تحميل الصفحة أو تحقق من الإنترنت.')),15000))]);if(result.error)throw result.error;await refresh();if(!user)say('سجّل الدخول أو أنشئ حساباً جديداً للمتابعة.');}catch(e){say('تعذر الاتصال: '+e.message,true);}})();
 db.auth.onAuthStateChange(()=>setTimeout(refresh,0));
 </script></body></html>

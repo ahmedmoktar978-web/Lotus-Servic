@@ -23,7 +23,7 @@ button.alt{background:#e8eef6;color:#123d70}.row{display:flex;gap:8px}.row>*{fle
 <h2>حساب العميل</h2><div class="row"><button id="loginTab">تسجيل الدخول</button><button id="signupTab" class="alt">حساب جديد</button></div>
 <form id="loginForm">
 <label>البريد الإلكتروني<input name="email" type="email" required dir="ltr"></label>
-<label>كلمة المرور<input name="password" type="password" required></label><button>دخول</button></form>
+<label>كلمة المرور<input name="password" type="password" required></label><button>دخول</button><button type="button" id="resendConfirm" class="alt">إعادة إرسال تأكيد البريد الإلكتروني</button></form>
 <form id="signupForm" class="hidden">
 <label>الاسم بالكامل<input name="name" required></label>
 <label>رقم الموبايل<input name="phone" type="tel" required dir="ltr"></label>
@@ -70,6 +70,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function authView(){ $('auth').classList.remove('hidden');$('app').classList.add('hidden');}
 function mode(login){$('loginForm').classList.toggle('hidden',!login);$('signupForm').classList.toggle('hidden',login);$('loginTab').classList.toggle('alt',!login);$('signupTab').classList.toggle('alt',login);}
 $('loginTab').onclick=()=>mode(true);$('signupTab').onclick=()=>mode(false);
+$('resendConfirm').onclick=async()=>{const email=$('loginForm').elements.email.value.trim();if(!email){say('اكتب بريدك الإلكتروني أولاً في خانة البريد ثم اضغط إعادة الإرسال.',true);return;}say('جاري إرسال رسالة تأكيد جديدة…');const {error}=await db.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://ahmedmoktar978-web.github.io/Lotus-Servic/'}});if(error)say('تعذر إعادة الإرسال: '+error.message,true);else say('تم طلب إرسال رسالة تأكيد جديدة. افحص الوارد والرسائل غير المرغوب فيها.');};
 $('loginForm').onsubmit=async e=>{e.preventDefault();let d=data(e.currentTarget);say('جاري الدخول…');let {data:r,error}=await db.auth.signInWithPassword({email:d.email,password:d.password});if(error)say(error.message,true);else await refresh(r.session);};
 $('signupForm').onsubmit=async e=>{e.preventDefault();let d=data(e.currentTarget);say('جاري إنشاء الحساب…');let {data:r,error}=await db.auth.signUp({email:d.email,password:d.password,options:{emailRedirectTo:'https://ahmedmoktar978-web.github.io/Lotus-Servic/',data:{full_name:d.name,phone:d.phone}}});if(error)say(error.message,true);else if(!r.session)say('تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.');else await refresh(r.session);};
 $('logout').onclick=async()=>{await db.auth.signOut();user=null;authView();say('تم تسجيل الخروج.');};

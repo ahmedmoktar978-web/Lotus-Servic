@@ -70,16 +70,22 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function authView(){ $('auth').classList.remove('hidden');$('app').classList.add('hidden');}
 function mode(login){$('loginForm').classList.toggle('hidden',!login);$('signupForm').classList.toggle('hidden',login);$('loginTab').classList.toggle('alt',!login);$('signupTab').classList.toggle('alt',login);}
 $('loginTab').onclick=()=>mode(true);$('signupTab').onclick=()=>mode(false);
-$('loginForm').onsubmit=async e=>{e.preventDefault();let d=data(e.currentTarget);say('جاري الدخول…');let {error}=await db.auth.signInWithPassword({email:d.email,password:d.password});if(error)say(error.message,true);else refresh();};
-$('signupForm').onsubmit=async e=>{e.preventDefault();let d=data(e.currentTarget);say('جاري إنشاء الحساب…');let {data:r,error}=await db.auth.signUp({email:d.email,password:d.password,options:{data:{full_name:d.name,phone:d.phone}}});if(error)say(error.message,true);else if(!r.session)say('تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.');else refresh();};
+$('loginForm').onsubmit=async e=>{e.preventDefault();let d=data(e.currentTarget);say('جاري الدخول…');let {data:r,error}=await db.auth.signInWithPassword({email:d.email,password:d.password});if(error)say(error.message,true);else await refresh(r.session);};
+$('signupForm').onsubmit=async e=>{e.preventDefault();let d=data(e.currentTarget);say('جاري إنشاء الحساب…');let {data:r,error}=await db.auth.signUp({email:d.email,password:d.password,options:{data:{full_name:d.name,phone:d.phone}}});if(error)say(error.message,true);else if(!r.session)say('تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول.');else await refresh(r.session);};
 $('logout').onclick=async()=>{await db.auth.signOut();user=null;authView();say('تم تسجيل الخروج.');};
-async function refresh(){
- let result;
- try{result=await Promise.race([db.auth.getSession(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة الاتصال. افحص الإنترنت وحاول مرة أخرى.')),15000))]);}
- catch(e){say('تعذر التحقق من جلسة الدخول: '+e.message,true);return;}
- let {data:r,error}=result;if(error){say('تعذر التحقق من الدخول: '+error.message,true);return;}
- if(!r.session?.user){user=null;admin=false;authView();return;}
- user=r.session.user;admin=(user.email||'').toLowerCase()===ADMIN;
+async function refresh(sessionFromEvent){
+ let session=sessionFromEvent;
+ if(session===undefined){
+  try{
+   const result=await Promise.race([db.auth.getSession(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة الاتصال. افحص الإنترنت وحاول مرة أخرى.')),15000))]);
+   if(result.error){
+    if(/auth session missing/i.test(result.error.message||'')){session=null;}
+    else{say('تعذر التحقق من الدخول: '+result.error.message,true);return;}
+   }else session=result.data?.session||null;
+  }catch(e){say('تعذر التحقق من جلسة الدخول: '+e.message,true);return;}
+ }
+ if(!session?.user){user=null;admin=false;authView();say('سجّل الدخول أو أنشئ حساباً جديداً للمتابعة.');return;}
+ user=session.user;admin=(user.email||'').toLowerCase()===ADMIN;
  $('auth').classList.add('hidden');$('app').classList.remove('hidden');
  $('welcome').textContent='أهلاً '+(user.user_metadata?.full_name||user.email);
  $('role').textContent=admin?'لوحة المدير — جميع الطلبات':'حساب العميل';
@@ -95,7 +101,7 @@ async function load(){
  if(admin)document.querySelectorAll('[data-id]').forEach(s=>s.onchange=async()=>{let {error}=await db.from('service_requests').update({status:s.value,updated_at:new Date().toISOString()}).eq('id',s.dataset.id);if(error)say('فشل تحديث الحالة: '+error.message,true);else say('تم تحديث حالة الطلب.');});
 }
 $('requestForm').onsubmit=async e=>{e.preventDefault();let d=data(e.currentTarget);say('جاري إرسال الطلب…');let {error}=await db.from('service_requests').insert({user_id:user.id,full_name:d.full_name.trim(),phone:d.phone.trim(),service_type:d.service_type,details:d.details.trim(),city:d.city.trim()});if(error){say('تعذر إرسال الطلب: '+error.message,true);return;}e.currentTarget.reset();say('تم إرسال طلبك بنجاح.');await load();};
-(async()=>{try{let result=await Promise.race([db.auth.getSession(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('الاتصال استغرق وقتاً أطول من المتوقع. أعد تحميل الصفحة أو تحقق من الإنترنت.')),15000))]);if(result.error)throw result.error;await refresh();if(!user)say('سجّل الدخول أو أنشئ حساباً جديداً للمتابعة.');}catch(e){say('تعذر الاتصال: '+e.message,true);}})();
-db.auth.onAuthStateChange(()=>setTimeout(refresh,0));
+(async()=>{await refresh();})();
+db.auth.onAuthStateChange((event,session)=>{setTimeout(()=>refresh(session||null),0);});
 })();
 </script></body></html>

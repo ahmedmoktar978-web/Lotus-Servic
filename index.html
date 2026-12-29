@@ -21,7 +21,7 @@ button{background:#123d70;color:white;border:0;font-weight:bold;cursor:pointer;m
 button.alt{background:#e8eef6;color:#123d70}.row{display:flex;gap:8px}.row>*{flex:1}
 .notice{background:#edf4fc;padding:11px;border-radius:8px;margin:10px 0}.error{background:#fff0ef;color:#922}
 .hidden{display:none!important}.item{border:1px solid #dce3eb;border-radius:9px;padding:12px;margin:10px 0}
-.muted{color:#687789;font-size:13px}.pill{background:#e8eef6;border-radius:20px;padding:3px 9px;font-size:12px}
+.muted{color:#687789;font-size:13px}.whatsapp-link{display:flex;align-items:center;justify-content:center;gap:9px;background:#20b85a;color:#fff;text-decoration:none;border-radius:8px;padding:13px;font-weight:bold;margin-top:12px}.whatsapp-link:hover{background:#159447}.pill{background:#e8eef6;border-radius:20px;padding:3px 9px;font-size:12px}
 </style></head>
 <body>
 <header><h1>LOTUS SERVICE</h1><div>خدمات اللوتس — طلباتك في مكان واحد</div></header>
@@ -41,6 +41,7 @@ button.alt{background:#e8eef6;color:#123d70}.row{display:flex;gap:8px}.row>*{fle
 </section>
 <section id="app" class="hidden">
 <div class="card"><div class="row"><div><b id="welcome"></b><div id="role" class="muted"></div></div><button id="logout" class="alt">خروج</button></div></div>
+<section id="contactWhatsApp" class="card hidden"><a class="whatsapp-link" href="https://wa.me/201013723239?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%AA%D9%88%D8%A7%D8%B5%D9%84%20%D9%85%D8%B9%20%D8%A5%D8%AF%D8%A7%D8%B1%D8%A9%20LOTUS%20SERVICE" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">☏</span> تواصل معنا عبر واتساب</a></section>
 <section id="newRequest" class="card"><h2>إرسال طلب خدمة جديد</h2>
 <form id="requestForm">
 <label>نوع الخدمة<select name="service_type" required><option value="">اختر الخدمة</option><option>ليموزين وتوصيل سيارات</option><option>شقق مفروشة</option><option>شقق إيجار</option><option>شقق تمليك</option><option>عقارات تجارية</option><option>عقارات إدارية</option></select></label>
@@ -98,7 +99,7 @@ async function refresh(sessionFromEvent){
  $('auth').classList.add('hidden');$('app').classList.remove('hidden');
  $('welcome').textContent='أهلاً '+(user.user_metadata?.full_name||user.email);
  $('role').textContent=admin?'لوحة المدير — جميع الطلبات':'حساب العميل';
- $('listTitle').textContent=admin?'كل طلبات العملاء':'طلباتي';$('newRequest').classList.toggle('hidden',admin);
+ $('listTitle').textContent=admin?'كل طلبات العملاء':'طلباتي';$('newRequest').classList.toggle('hidden',admin);$('contactWhatsApp').classList.toggle('hidden',admin);
  if(!admin){let {data:p}=await db.from('profiles').select('full_name,phone').eq('id',user.id).maybeSingle();$('requestForm').elements.full_name.value=p?.full_name||user.user_metadata?.full_name||'';$('requestForm').elements.phone.value=p?.phone||user.user_metadata?.phone||'';}
  await load();$('msg').classList.add('hidden');
 }

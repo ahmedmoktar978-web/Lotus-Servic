@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="112" fill="#123d70"/>
+<circle cx="256" cy="256" r="174" fill="none" stroke="#d7b56d" stroke-width="12"/>
+<path d="M256 105c-30 48-83 91-83 151a83 83 0 0 0 166 0c0-60-53-103-83-151Z" fill="#fff"/>
+<path d="M256 195c-18 28-49 53-49 88a49 49 0 0 0 98 0c0-35-31-60-49-88Z" fill="#d7b56d"/>
+<text x="256" y="397" text-anchor="middle" font-family="Arial,sans-serif" font-size="45" font-weight="700" fill="#fff">LOTUS</text>
+</svg>

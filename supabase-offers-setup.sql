@@ -63,3 +63,7 @@ on storage.objects for delete to authenticated
 using (bucket_id = 'service-offer-images' and lower(coalesce(auth.jwt()->>'email','')) = 'ahmedmoktar978@gmail.com');
 
 -- Images are public so customers can display them; only the admin can upload/change/delete.
+
+
+-- Allow signed-in users to access the table; RLS policies above limit which rows/actions are allowed.
+grant select, insert, update, delete on table public.service_offers to authenticated;

@@ -2,7 +2,15 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#123d70"><title>LOTUS SERVICE</title>
+<meta name="theme-color" content="#123d70">
+<meta name="description" content="خدمات اللوتس — طلباتك في مكان واحد">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LOTUS SERVICE">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
+<title>LOTUS SERVICE</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f1f4f8;color:#172536;font:16px Tahoma,Arial}
 header{background:#123d70;color:white;text-align:center;padding:22px}header h1{margin:0}
@@ -105,4 +113,10 @@ $('requestForm').onsubmit=async e=>{e.preventDefault();let d=data(e.currentTarge
 (async()=>{await refresh();})();
 db.auth.onAuthStateChange((event,session)=>{setTimeout(()=>refresh(session||null),0);});
 })();
-</script></body></html>
+</script>
+<script>
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.warn("PWA setup:", err)));
+}
+</script>
+</body></html>
